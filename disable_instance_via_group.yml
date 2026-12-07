@@ -5,6 +5,14 @@
   gather_facts: false
 
   tasks:
+    - name: Check that number of instances to be disabled is less than 16
+      ansible.builtin.assert:
+        that:
+          - ansible_play_hosts_all | length > 0
+          - ansible_play_hosts_all | length <= 16
+        fail_msg: "Fail: you cannot disable more than 16 instances per day."
+      run_once: true
+    
     - name: Disable instances
       ansible.controller.instance:
         hostname: "{{ inventory_hostname }}"

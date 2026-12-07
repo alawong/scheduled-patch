@@ -64,8 +64,8 @@ controller_templates:
     inventory: UK Inventory
     project: CasC Project
     playbook: disable_instance_via_group.yml
-    ask_limit_on_launch: true
-    ask_variables_on_launch: false
+    ask_limit_on_launch: false
+    ask_variables_on_launch: true
     credentials:
     - AAP Credential
 
