@@ -26,7 +26,7 @@ controller_projects:
     scm_branch: main #todo
     scm_clean: true
     scm_update_on_launch: false
-    scm_credential: Platform - GitHub Source Control Credential
+    scm_credential: GitHub Source Control Credential
     update_project: true
     wait: true
 
@@ -43,14 +43,15 @@ controller_inventory_sources:
     inventory: UK Inventory
     description: UK Inventory sourced from a Project
     overwrite: true
-    update_on_launch: true
+    update_on_launch: false
 
 controller_templates:
-  - name: Survey Template with vars
+  - name: Disable Instances
     job_type: run
     inventory: UK Inventory
     project: CasC Project
     playbook: disable_instance.yml
+    ask_limit_on_launch: true
     credentials:
     - AAP Credential
 
@@ -58,8 +59,8 @@ controller_schedules:
   - name: Lot 1 Patch - Instance Disable
     description: Disable lot 1 instances before patching
     enabled: true
-    unified_job_template: "Platform - WT - Private Automation Hub Syncs"
+    unified_job_template: Disable Instances
     limit: lot1
     dtstart: "2026-05-01T01:00:00Z"
     timezone: "Europe/London"
-    rrule: "DTSTART;TZID=Europe/London:20260424T231500 RRULE:FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYHOUR=3;BYMINUTE=0;BYSECOND=0"
+    rrule: "DTSTART:20191219T130551Z RRULE:FREQ=DAILY;INTERVAL=1;COUNT=1"
