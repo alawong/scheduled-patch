@@ -1,6 +1,6 @@
 ---
 - name: Disable instances for patching
-  hosts: all
+  hosts: "{{ instances_to_patch }}"
   become: false
   gather_facts: false
 

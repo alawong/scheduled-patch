@@ -1,6 +1,6 @@
 ---
 controller_credentials:
-  - name: AAP Credential # details come from config/<env>/authentication.yml
+  - name: AAP Credential # AAP credentials from config/auth.yml
     organization: Default
     credential_type: Red Hat Ansible Automation Platform
     description: aap admin account
@@ -10,7 +10,7 @@ controller_credentials:
       password: "{{ aap_password }}"
       verify_ssl: false
 
-  - name: GitHub Source Control Credential # details come from config/all/secrets.yml if 1 vault password for all envs
+  - name: GitHub Source Control Credential # git ssh key from config/secrets.yml
     organization: Default
     credential_type: Source Control
     description: github
@@ -98,4 +98,15 @@ controller_schedules:
     dtstart: "2026-05-01T01:00:00Z"
     timezone: "Europe/London"
     rrule: "DTSTART:20161207T130551Z RRULE:FREQ=WEEKLY;INTERVAL=2"
-    limit: "lot1"
+    extra_data:
+      instances_to_patch: lot1
+
+  - name: Lot 2 Patch - Instance Disable via group
+    description: Disable lot 2 instances before patching
+    enabled: true
+    unified_job_template: Disable Instances via group
+    dtstart: "2026-05-01T01:00:00Z"
+    timezone: "Europe/London"
+    rrule: "DTSTART:20161208T130551Z RRULE:FREQ=WEEKLY;INTERVAL=2"
+    extra_data:
+      instances_to_patch: lot2
