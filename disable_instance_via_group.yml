@@ -1,0 +1,13 @@
+---
+- name: Disable instances for patching
+  hosts: all
+  become: false
+  gather_facts: false
+
+  tasks:
+    - name: Disable instances
+      ansible.controller.instance:
+        hostname: "{{ inventory_hostname }}"
+        enabled: false
+      delegate_to: localhost
+...

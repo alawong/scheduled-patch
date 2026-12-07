@@ -32,7 +32,11 @@ controller_projects:
 
 controller_inventories:
   - name: UK Inventory
-    description: Inventory for UK patching lots
+    description: Inventory for UK patching lots via group
+    organization: Default
+
+  - name: localhost Inventory
+    description: Inventory for UK patching lots via extra vars
     organization: Default
 
 controller_inventory_sources:
@@ -45,22 +49,53 @@ controller_inventory_sources:
     overwrite: true
     update_on_launch: false
 
+  - name: localhost inventory source
+    source: scm
+    source_project: CasC Project
+    source_path: inventories/inventory_localhost
+    inventory: localhost Inventory
+    description: localhost Inventory sourced from a Project
+    overwrite: true
+    update_on_launch: false
+
 controller_templates:
-  - name: Disable Instances
+  - name: Disable Instances via group
     job_type: run
     inventory: UK Inventory
     project: CasC Project
-    playbook: disable_instance.yml
+    playbook: disable_instance_via_group.yml
     ask_limit_on_launch: true
+    ask_variables_on_launch: false
+    credentials:
+    - AAP Credential
+
+  - name: Disable Instances via extra vars
+    job_type: run
+    inventory: localhost Inventory
+    project: CasC Project
+    playbook: disable_instance_via_extra_vars.yml
+    ask_limit_on_launch: false
+    ask_variables_on_launch: true
     credentials:
     - AAP Credential
 
 controller_schedules:
-  - name: Lot 1 Patch - Instance Disable
+  - name: Lot 1 Patch - Instance Disable via extra vars
     description: Disable lot 1 instances before patching
     enabled: true
-    unified_job_template: Disable Instances
-    limit: lot1
+    unified_job_template: Disable Instances via extra vars
     dtstart: "2026-05-01T01:00:00Z"
     timezone: "Europe/London"
-    rrule: "DTSTART:20191219T130551Z RRULE:FREQ=DAILY;INTERVAL=1;COUNT=1"
+    rrule: "DTSTART:20261207T130551Z RRULE:FREQ=WEEKLY;INTERVAL=2"
+    extra_data:
+      instances_to_patch: 
+        - ec2-13-50-83-253.eu-north-1.compute.amazonaws.com
+
+  - name: Lot 1 Patch - Instance Disable via group
+    description: Disable lot 1 instances before patching
+    enabled: true
+    unified_job_template: Disable Instances via group
+    dtstart: "2026-05-01T01:00:00Z"
+    timezone: "Europe/London"
+    rrule: "DTSTART:20161207T130551Z RRULE:FREQ=WEEKLY;INTERVAL=2"
+    limit: "lot1"
