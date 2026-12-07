@@ -1,0 +1,14 @@
+---
+- name: Disable instances for patching
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+
+  tasks:
+    - name: Disable instances
+      ansible.controller.instance:
+        hostname: "{{ item.name }}"
+        enabled: false
+      loop: "{{ instances_to_disable }}"
+...

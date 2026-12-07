@@ -1,0 +1,20 @@
+---
+- name: Configure patching schedules
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+
+  tasks:
+    - name: Include config as code vars
+      ansible.builtin.include_vars:
+        dir: config/
+        extensions:
+          - 'yml'
+
+    - name: Call dispatch role
+      ansible.builtin.include_role:
+        name: infra.aap_configuration.dispatch
+      vars:
+        dispatch_include_wildcard_vars: true
+...

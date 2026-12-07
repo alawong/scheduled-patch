@@ -1,0 +1,65 @@
+---
+controller_credentials:
+  - name: AAP Credential # details come from config/<env>/authentication.yml
+    organization: Default
+    credential_type: Red Hat Ansible Automation Platform
+    description: aap admin account
+    inputs:
+      host: "{{ aap_hostname }}" 
+      username: "{{ aap_username }}"
+      password: "{{ aap_password }}"
+      verify_ssl: false
+
+  - name: GitHub Source Control Credential # details come from config/all/secrets.yml if 1 vault password for all envs
+    organization: Default
+    credential_type: Source Control
+    description: github
+    inputs:
+      ssh_key_data: "{{ git_ssh_private_key }}"
+
+controller_projects:
+  - name: CasC Project
+    description: Repository containing Platform team's config as code
+    organization: Default
+    scm_type: git
+    scm_url: git@github.com:alawong/aap_configuration_template.git
+    scm_branch: main #todo
+    scm_clean: true
+    scm_update_on_launch: false
+    scm_credential: Platform - GitHub Source Control Credential
+    update_project: true
+    wait: true
+
+controller_inventories:
+  - name: UK Inventory
+    description: Inventory for UK patching lots
+    organization: Default
+
+controller_inventory_sources:
+  - name: UK inventory source
+    source: scm
+    source_project: CasC Project
+    source_path: inventories/inventory_uk
+    inventory: UK Inventory
+    description: UK Inventory sourced from a Project
+    overwrite: true
+    update_on_launch: true
+
+controller_templates:
+  - name: Survey Template with vars
+    job_type: run
+    inventory: UK Inventory
+    project: CasC Project
+    playbook: disable_instance.yml
+    credentials:
+    - AAP Credential
+
+controller_schedules:
+  - name: Lot 1 Patch - Instance Disable
+    description: Disable lot 1 instances before patching
+    enabled: true
+    unified_job_template: "Platform - WT - Private Automation Hub Syncs"
+    limit: lot1
+    dtstart: "2026-05-01T01:00:00Z"
+    timezone: "Europe/London"
+    rrule: "DTSTART;TZID=Europe/London:20260424T231500 RRULE:FREQ=WEEKLY;INTERVAL=2;WKST=MO;BYHOUR=3;BYMINUTE=0;BYSECOND=0"
