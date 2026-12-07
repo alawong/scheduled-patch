@@ -22,7 +22,7 @@ controller_projects:
     description: Repository containing Platform team's config as code
     organization: Default
     scm_type: git
-    scm_url: git@github.com:alawong/aap_configuration_template.git
+    scm_url: git@github.com:alawong/scheduled-patch.git
     scm_branch: main #todo
     scm_clean: true
     scm_update_on_launch: false
