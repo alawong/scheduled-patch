@@ -7,8 +7,10 @@
   tasks:
     - name: Check {{ aap_node_type }} is valid
       ansible.builtin.assert:
-        that: "aap_node_type in ['controller', 'gateway', 'hub', 'eda']"
+        that: 
+          - aap_node_type in ['controller', 'gateway', 'hub', 'eda']
         fail_message: Invalid node type. Choose between 'gateway', 'controller', 'hub', and 'eda'.
+      run_once: true
 
     - name: Set aap-{{ aap_node_type }} service state
       ansible.builtin.service:
