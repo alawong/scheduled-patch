@@ -1,0 +1,17 @@
+---
+- name: Manage AAP service state for a specific component
+  hosts: "automation{{ aap_node_type }}"
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Check {{ aap_node_type }} is valid
+      ansible.builtin.assert:
+        that: "aap_node_type in ['controller', 'gateway', 'hub', 'eda']"
+        fail_message: Invalid node type. Choose between 'gateway', 'controller', 'hub', and 'eda'.
+
+    - name: Set aap-{{ aap_node_type }} service state
+      ansible.builtin.service:
+        name: "aap-{{ aap_node_type }}"
+        state: "{{ aap_service_state }}"
+...

@@ -1,0 +1,28 @@
+---
+- name: Failover unpatched primary database to patched secondary database
+  hosts: "{{ aap_node_type }}_database"
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Fail over the database
+      ansible.builtin.debug:
+        msg: Failing over DB
+      # retries: 5
+      # register: failover_status
+      # until: failover_status == "good"
+      when: not force_database_failover | bool
+      run_once: true
+
+    - name: Force failover the database
+      ansible.builtin.debug:
+        msg: Failing over DB
+      # retries: 5
+      # register: failover_status
+      # until: failover_status == "good"
+      when: force_database_failover | bool
+      run_once: true
+
+    - name: Successful failover
+      ansible.builtin.debug:
+        msg: Failover succeeded
