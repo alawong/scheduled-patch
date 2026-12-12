@@ -11,16 +11,16 @@
       # retries: 5
       # register: failover_status
       # until: failover_status == "good"
-      when: not force_database_failover | bool
+      when: not (force_database_failover | default(false) | bool)
       run_once: true
 
     - name: Force failover the database
       ansible.builtin.debug:
-        msg: Failing over DB
+        msg: Force failing over DB
       # retries: 5
       # register: failover_status
       # until: failover_status == "good"
-      when: force_database_failover | bool
+      when: force_database_failover | default(false) | bool
       run_once: true
 
     - name: Successful failover
