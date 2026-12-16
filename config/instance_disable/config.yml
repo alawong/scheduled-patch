@@ -1,0 +1,131 @@
+---
+controller_credentials:
+  - name: AAP Credential # AAP credentials from config/auth.yml
+    organization: Default
+    credential_type: Red Hat Ansible Automation Platform
+    description: aap admin account
+    inputs:
+      host: "{{ aap_hostname }}" 
+      username: "{{ aap_username }}"
+      password: "{{ aap_password }}"
+      verify_ssl: false
+
+  - name: GitHub Source Control Credential # git ssh key from config/secrets.yml
+    organization: Default
+    credential_type: Source Control
+    description: github
+    inputs:
+      ssh_key_data: "{{ git_ssh_private_key }}"
+
+  - name: AAP Server Machine Credential
+    organization: Default
+    credential_type: Machine
+    description: Machine cred for SSHing into AAP servers
+    inputs:
+      username: ec2-user
+      ssh_key_data: "{{ git_ssh_private_key }}"
+
+controller_projects:
+  - name: CasC Project
+    description: Repository containing Platform team's config as code
+    organization: Default
+    scm_type: git
+    scm_url: git@github.com:alawong/scheduled-patch.git
+    scm_branch: main #todo
+    scm_clean: true
+    scm_update_on_launch: false
+    scm_credential: GitHub Source Control Credential
+    update_project: true
+    wait: true
+
+controller_inventories:
+  - name: UK Inventory
+    description: Inventory for UK patching lots via group
+    organization: Default
+
+controller_inventory_sources:
+  - name: UK inventory source
+    source: scm
+    source_project: CasC Project
+    source_path: inventories/inventory_uk
+    inventory: UK Inventory
+    description: UK Inventory sourced from a Project
+    overwrite: true
+    update_on_launch: false
+
+controller_templates:
+  - name: Disable Instances via group
+    organization: Default
+    job_type: run
+    inventory: UK Inventory
+    project: CasC Project
+    playbook: disable_instance_via_group.yml
+    ask_limit_on_launch: false
+    ask_variables_on_launch: true
+    credentials:
+      - AAP Credential++Red Hat Ansible Automation Platform+cloud++Default
+
+  - name: Manage AAP Service
+    organization: Default
+    job_type: run
+    description: Job Template that stops an AAP component's services via its system scoped aap-* service. Requires inventory group or hostname.
+    inventory: UK Inventory
+    project: CasC Project
+    playbook: manage_aap_service.yml
+    ask_variables_on_launch: true
+    credentials:
+      - AAP Server Machine Credential
+
+  - name: Failover Database
+    organization: Default
+    job_type: run
+    description: Job Template that fails over an AAP component's database.
+    inventory: UK Inventory
+    project: CasC Project
+    playbook: failover_primary_db.yml
+    ask_variables_on_launch: true
+    credentials:
+      - AAP Server Machine Credential
+
+controller_workflow_job_templates:
+  - name: Failover EFM DB Workflow
+    organization: Default
+    destroy_current_nodes: true
+    simplified_workflow_nodes:
+      - identifier: Stop AAP Services
+        unified_job_template: Manage AAP Service
+        organization: Default
+        success_nodes:
+          - Failover Database
+        extra_vars:
+          # todo
+      - identifier: Failover Database
+        unified_job_template: Failover Database
+        organization: Default
+        failure_nodes:
+          - Forced Failover Approval
+
+      - 
+        extra_vars:
+          # todo
+      
+controller_schedules:
+  - name: Lot 1 Patch - Instance Disable via group
+    description: Disable lot 1 instances before patching
+    enabled: true
+    unified_job_template: Disable Instances via group
+    dtstart: "2026-05-01T01:00:00Z"
+    timezone: "Europe/London"
+    rrule: "DTSTART:20161207T130551Z RRULE:FREQ=WEEKLY;INTERVAL=2"
+    extra_data:
+      instances_to_patch: lot1
+
+  - name: Lot 2 Patch - Instance Disable via group
+    description: Disable lot 2 instances before patching
+    enabled: true
+    unified_job_template: Disable Instances via group
+    dtstart: "2026-05-01T01:00:00Z"
+    timezone: "Europe/London"
+    rrule: "DTSTART:20161208T130551Z RRULE:FREQ=WEEKLY;INTERVAL=2"
+    extra_data:
+      instances_to_patch: lot2

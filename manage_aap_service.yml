@@ -31,3 +31,4 @@
         name: aap-maintenance
         state: stopped
       when: aap_service_state == "started"
+...

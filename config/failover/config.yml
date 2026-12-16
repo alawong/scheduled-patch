@@ -1,0 +1,178 @@
+---
+controller_credentials:
+  - name: GitHub Source Control Credential # git ssh key from config/secrets.yml
+    organization: Default
+    credential_type: Source Control
+    description: github
+    inputs:
+      ssh_key_data: "{{ git_ssh_private_key }}"
+
+  - name: AAP Server Machine Credential
+    organization: Default
+    credential_type: Machine
+    description: Machine cred for SSHing into AAP servers
+    inputs:
+      username: ec2-user
+      ssh_key_data: "{{ git_ssh_private_key }}"
+
+controller_projects:
+  - name: CasC Project
+    description: Repository containing Platform team's config as code
+    organization: Default
+    scm_type: git
+    scm_url: git@github.com:alawong/scheduled-patch.git
+    scm_branch: main #todo
+    scm_clean: true
+    scm_update_on_launch: false
+    scm_credential: GitHub Source Control Credential
+    update_project: true
+    wait: true
+
+controller_inventories:
+  - name: UK Inventory
+    description: Inventory for UK patching lots via group
+    organization: Default
+
+controller_inventory_sources:
+  - name: UK inventory source
+    source: scm
+    source_project: CasC Project
+    source_path: inventories/inventory_uk
+    inventory: UK Inventory
+    description: UK Inventory sourced from a Project
+    overwrite: true
+    update_on_launch: false
+
+controller_templates:
+  - name: Manage AAP Service
+    organization: Default
+    job_type: run
+    description: >-
+      Start/stop an AAP component via aap-<type>, with aap-maintenance
+      set around the change. Requires aap_node_type and aap_service_state.
+    inventory: UK Inventory
+    project: CasC Project
+    playbook: manage_aap_service.yml
+    ask_variables_on_launch: true
+    allow_simultaneous: true
+    credentials:
+      - AAP Server Machine Credential
+
+  - name: Failover Database
+    organization: Default
+    job_type: run
+    description: Job Template that fails over an AAP component's database.
+    inventory: UK Inventory
+    project: CasC Project
+    playbook: failover_primary_db.yml
+    ask_variables_on_launch: true
+    allow_simultaneous: true
+    credentials:
+      - AAP Server Machine Credential
+
+controller_workflows:
+  - name: Failover AAP Component DB
+    organization: Default
+    destroy_current_nodes: true
+    ask_variables_on_launch: false
+    allow_simultaneous: true
+    survey_enabled: true
+    survey_spec:
+      name: Failover AAP Component DB
+      description: Select which AAP component database to fail over
+      spec:
+        - question_name: AAP node type
+          question_description: Component whose services will be stopped and whose EFM DB will be failed over
+          required: true
+          type: multiplechoice
+          variable: aap_node_type
+          default: gateway
+          choices: |-
+            gateway
+            controller
+            hub
+            eda
+          new_question: true
+
+    simplified_workflow_nodes:
+      - identifier: Stop AAP Services
+        unified_job_template: Manage AAP Service
+        organization: Default
+        success_nodes:
+          - Failover Database
+        extra_data:
+          aap_service_state: stopped
+
+      - identifier: Failover Database
+        unified_job_template: Failover Database
+        organization: Default
+        extra_data:
+          force_database_failover: false
+        success_nodes:
+          - Start AAP Services
+        failure_nodes:
+          - Forced Failover Approval
+
+      - identifier: Forced Failover Approval
+        approval_node:
+          name: Approve forced EFM failover
+          description: Manual approval required for forced EFM DB failover
+          timeout: 900
+        success_nodes:
+          - Forced Database Failover
+        failure_nodes:
+          - Start AAP Services
+
+      - identifier: Forced Database Failover
+        unified_job_template: Failover Database
+        organization: Default
+        extra_data:
+          force_database_failover: true
+        always_nodes:
+          - Start AAP Services
+
+      - identifier: Start AAP Services
+        unified_job_template: Manage AAP Service
+        organization: Default
+        extra_data:
+          aap_service_state: started
+
+  - name: Failover AAP Databases
+    organization: Default
+    destroy_current_nodes: true
+
+    simplified_workflow_nodes:
+      # SCM inventory updates always refresh the source project first, so an
+      # explicit project-sync node here would double project updates.
+      - identifier: Sync UK Inventory
+        unified_job_template: UK inventory source
+        organization: Default
+        success_nodes:
+          - Failover Gateway EFM Database
+          - Failover Controller EFM Database
+          - Failover Hub EFM Database
+          - Failover EDA EFM Database
+
+      - identifier: Failover Gateway EFM Database
+        unified_job_template: Failover AAP Component DB
+        organization: Default
+        extra_data:
+          aap_node_type: gateway
+
+      - identifier: Failover Controller EFM Database
+        unified_job_template: Failover AAP Component DB
+        organization: Default
+        extra_data:
+          aap_node_type: controller
+
+      - identifier: Failover Hub EFM Database
+        unified_job_template: Failover AAP Component DB
+        organization: Default
+        extra_data:
+          aap_node_type: hub
+
+      - identifier: Failover EDA EFM Database
+        unified_job_template: Failover AAP Component DB
+        organization: Default
+        extra_data:
+          aap_node_type: eda
